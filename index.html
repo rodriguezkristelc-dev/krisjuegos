@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dibujo Kawaii</title>
+
+<style>
+body {
+  text-align: center;
+  background: linear-gradient(to right, #ffd6ec, #d6f0ff);
+  font-family: Arial;
+}
+
+h1 { color: #ff4da6; }
+
+canvas {
+  border: 3px solid black;
+  border-radius: 15px;
+  background: white;
+  touch-action: none;
+}
+
+button {
+  margin: 5px;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  background: #ff99cc;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🏠 INICIO -->
+<div id="inicio">
+  <h1>🎨 Dibujo Kawaii 🐱</h1>
+  <button onclick="iniciarJuego('solo')">👤 Dibujar</button>
+  <button onclick="iniciarJuego('multi')">👥 Multijugador</button>
+</div>
+
+<!-- 🎮 JUEGO -->
+<div id="juego" style="display:none;">
+
+<h2 id="turnoTexto"></h2>
+
+<canvas id="lienzo" width="300" height="300"></canvas>
+
+<br><br>
+
+🎨 Color:
+<input type="color" id="colorPicker">
+
+<br><br>
+
+✏️ Tamaño:
+<input type="range" id="size" min="2" max="20" value="5">
+
+<br><br>
+
+<button onclick="modo='pincel'">✏️ Pincel</button>
+<button onclick="modo='borrador'">🧽 Borrador</button>
+<button onclick="modo='relleno'">🪣 Rellenar</button>
+
+<br>
+
+<button onclick="limpiar()">🧼 Limpiar</button>
+<button onclick="guardar()">💾 Guardar</button>
+<button onclick="terminar()">⛔ Terminar</button>
+<button onclick="volver()">⬅️ Volver</button>
+
+</div>
+
+<script>
+const canvas = document.getElementById("lienzo");
+const ctx = canvas.getContext("2d");
+
+let dibujando = false;
+let modo = "pincel";
+
+let modoJuego = "solo";
+let turno = 1;
+let ronda = 1;
+let tiempo = 5;
+let intervalo = null;
+
+// estilo suave
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+
+// iniciar
+function iniciarJuego(tipo) {
+  modoJuego = tipo;
+  document.getElementById("inicio").style.display = "none";
+  document.getElementById("juego").style.display = "block";
+
+  if (modoJuego === "multi") iniciarTurnos();
+  else document.getElementById("turnoTexto").innerText = "Dibuja libremente 🎨";
+}
+
+// eventos
+canvas.addEventListener("mousedown", empezar);
+canvas.addEventListener("mouseup", parar);
+canvas.addEventListener("mousemove", dibujarMouse);
+
+canvas.addEventListener("touchstart", empezar);
+canvas.addEventListener("touchend", parar);
+canvas.addEventListener("touchmove", dibujarTouch);
+
+function empezar(e){
+  dibujando = true;
+  ctx.beginPath();
+}
+
+function parar(){
+  dibujando = false;
+}
+
+function dibujarMouse(e){
+  if(!dibujando) return;
+  const r = canvas.getBoundingClientRect();
+  dibujar(e.clientX - r.left, e.clientY - r.top);
+}
+
+function dibujarTouch(e){
+  if(!dibujando) return;
+  const r = canvas.getBoundingClientRect();
+  const t = e.touches[0];
+  dibujar(t.clientX - r.left, t.clientY - r.top);
+  e.preventDefault();
+}
+
+function dibujar(x,y){
+  let size = document.getElementById("size").value;
+  let color = document.getElementById("colorPicker").value;
+
+  if(modo==="borrador"){
+    ctx.globalCompositeOperation = "destination-out";
+  } else {
+    ctx.globalCompositeOperation = "source-over";
+    ctx.strokeStyle = color;
+  }
+
+  ctx.lineWidth = size;
+  ctx.lineTo(x,y);
+  ctx.stroke();
+}
+
+// relleno
+canvas.addEventListener("click", ()=>{
+  if(modo==="relleno"){
+    ctx.fillStyle = document.getElementById("colorPicker").value;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+  }
+});
+
+// multijugador
+function iniciarTurnos(){
+  turno=1; ronda=1; tiempo=5;
+
+  intervalo = setInterval(()=>{
+    tiempo--;
+    if(tiempo<=0) cambiarTurno();
+    document.getElementById("turnoTexto").innerText =
+      "Jugador "+turno+" | Tiempo: "+tiempo+" | Turno "+ronda+"/10";
+  },1000);
+}
+
+function cambiarTurno(){
+  tiempo=5;
+  turno = turno===1 ? 2 : 1;
+  ronda++;
+  if(ronda>10) terminar();
+}
+
+// extras
+function limpiar(){ ctx.clearRect(0,0,canvas.width,canvas.height); }
+
+function guardar(){
+  let link=document.createElement("a");
+  link.download="dibujo.png";
+  link.href=canvas.toDataURL();
+  link.click();
+}
+
+function terminar(){
+  clearInterval(intervalo);
+  alert("¡Terminado! 🎉");
+}
+
+function volver(){
+  clearInterval(intervalo);
+  limpiar();
+  document.getElementById("juego").style.display="none";
+  document.getElementById("inicio").style.display="block";
+}
+</script>
+
+</body>
+</html>
